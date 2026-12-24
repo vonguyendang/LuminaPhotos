@@ -1,4 +1,5 @@
 import XCTest
+@testable import LuminaPhotos
 
 final class LuminaPhotosTests: XCTestCase {
     
