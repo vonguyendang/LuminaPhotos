@@ -59,6 +59,11 @@ struct AccountsView: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
             }
+            
+            Text("Supports microg-accounts-*.json (MicroG RE → Accounts → Back up accounts) or gpmc_auth_tokens.txt")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding()
         .frame(width: 280)
@@ -131,15 +136,30 @@ struct AccountsView: View {
         loadCredentials()
     }
     
+    private func showImportError(_ message: String) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "Import Failed"
+        alert.informativeText = message
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+    }
+
     private func importMicroGJSON(data: Data) {
-        guard let json = try? JSONSerialization.jsonObject(with: data) else { return }
+        guard let json = try? JSONSerialization.jsonObject(with: data) else {
+            showImportError("The selected file is not valid JSON.")
+            return
+        }
         var rawAccounts: [[String: Any]] = []
         if let arr = json as? [[String: Any]] {
             rawAccounts = arr
         } else if let dict = json as? [String: Any], let arr = dict["accounts"] as? [[String: Any]] {
             rawAccounts = arr
         }
-        guard !rawAccounts.isEmpty else { return }
+        guard !rawAccounts.isEmpty else {
+            showImportError("No accounts found in JSON. Expected an array of accounts or an object with an \"accounts\" array.")
+            return
+        }
         
         var androidId = credentials.compactMap { cred in
             URLComponents(string: "?\(cred.authString)")?.queryItems?.first(where: { $0.name == "androidId" })?.value
@@ -166,9 +186,10 @@ struct AccountsView: View {
             .addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
         let sig = "24bb24c05e47e0aefa68a58a766179d9b613a600"
         
+        var importedCount = 0
         for acc in rawAccounts {
-            guard let email = acc["email"] as? String, !email.isEmpty,
-                  let token = acc["token"] as? String, !token.isEmpty else { continue }
+            guard let email = (acc["email"] as? String ?? acc["name"] as? String), !email.isEmpty,
+                  let token = (acc["token"] as? String ?? acc["password"] as? String), !token.isEmpty else { continue }
             let encEmail = email.addingPercentEncoding(withAllowedCharacters: allowed) ?? email
             let encToken = token.addingPercentEncoding(withAllowedCharacters: allowed) ?? token
             let authString = [
@@ -195,6 +216,11 @@ struct AccountsView: View {
             if appState.selectedAccountEmail == nil {
                 appState.selectedAccountEmail = credential.email
             }
+            importedCount += 1
+        }
+        if importedCount == 0 {
+            showImportError("No valid accounts with \"email\" and \"token\" fields were found in the JSON file.")
+            return
         }
         loadCredentials()
     }
