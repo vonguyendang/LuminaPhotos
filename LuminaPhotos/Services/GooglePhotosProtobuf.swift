@@ -280,7 +280,9 @@ struct CreateAlbumResponse: SwiftProtobuf.Message, Equatable {
     var field1: CreateAlbumResponseField1?
     init() {}
     mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-        while let _ = try decoder.nextFieldNumber() {}
+        while let fieldNumber = try decoder.nextFieldNumber() {
+            if fieldNumber == 1 { try decoder.decodeSingularMessageField(value: &field1) }
+        }
     }
     func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
         if let v = field1 { try visitor.visitSingularMessageField(value: v, fieldNumber: 1) }
