@@ -8,6 +8,22 @@ struct UploadQueueView: View {
         uploadManager.uploads.contains { $0.status == .error }
     }
     
+    private var completedCount: Int {
+        uploadManager.uploads.filter { $0.status == .completed }.count
+    }
+    
+    private var overallProgress: Double {
+        guard !uploadManager.uploads.isEmpty else { return 0 }
+        let total = uploadManager.uploads.reduce(0.0) { sum, item in
+            switch item.status {
+            case .completed: return sum + 1.0
+            case .uploading: return sum + item.progress
+            default: return sum
+            }
+        }
+        return total / Double(uploadManager.uploads.count)
+    }
+    
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -15,7 +31,7 @@ struct UploadQueueView: View {
                     .font(.subheadline.weight(.medium))
                 
                 if !uploadManager.uploads.isEmpty {
-                    Text("(\(uploadManager.uploads.count))")
+                    Text("(\(completedCount)/\(uploadManager.uploads.count) • \(Int(overallProgress * 100))%)")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
