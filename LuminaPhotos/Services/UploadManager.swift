@@ -10,9 +10,15 @@ class UploadManager: ObservableObject {
     @Published var useExistingAlbum: Bool = false
     @Published var albumStatusMessage: String? = nil
     private var lastAlbumMediaKeys: [String] = []
+    private var assignedItemIds: Set<UUID> = []
     
     private var uploadTasks: [UUID: Task<Void, Never>] = [:]
     private var isCancelled = false
+    
+    @MainActor
+    func clearCompleted() {
+        uploads.removeAll { $0.status == .completed }
+    }
     
     @MainActor
     func addFiles(urls: [URL], appState: AppState) {
@@ -27,8 +33,10 @@ class UploadManager: ObservableObject {
         let supportedFiles = filterSupportedFiles(urls: urls, recursive: recursiveScan)
         print("[UploadManager] Found \(supportedFiles.count) supported files")
         
+        let currentAlbum = targetAlbumName.trimmingCharacters(in: .whitespacesAndNewlines)
         for url in supportedFiles {
-            let item = UploadItem(filePath: url)
+            var item = UploadItem(filePath: url)
+            item.albumName = currentAlbum.isEmpty ? nil : currentAlbum
             uploads.append(item)
         }
         
@@ -251,22 +259,25 @@ class UploadManager: ObservableObject {
             
             let trimmedAlbum = self.targetAlbumName.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmedAlbum.isEmpty {
-                let mediaKeys = self.uploads.compactMap { item -> String? in
-                    guard item.status == .completed, let key = item.mediaKey, !key.isEmpty else { return nil }
-                    return key
+                let pendingAlbumItems = self.uploads.filter {
+                    $0.status == .completed && !self.assignedItemIds.contains($0.id) && ($0.mediaKey?.isEmpty == false)
                 }
+                let mediaKeys = pendingAlbumItems.compactMap { $0.mediaKey }
                 if !mediaKeys.isEmpty {
                     do {
                         if self.useExistingAlbum {
                             let albumId = trimmedAlbum.components(separatedBy: "/album/").last?.components(separatedBy: "?").first ?? trimmedAlbum
                             try await api.addMediaToAlbum(albumMediaKey: albumId, mediaKeys: mediaKeys)
                             print("[UploadManager] Added \(mediaKeys.count) items to existing album '\(albumId)'")
+                            appState.saveAlbum(name: albumId, albumKey: albumId, for: appState.selectedAccountEmail)
                             self.albumStatusMessage = "Added \(mediaKeys.count) item(s) to existing album"
                         } else {
                             let albumKey = try await api.createAlbum(name: trimmedAlbum, mediaKeys: mediaKeys)
                             print("[UploadManager] Created album '\(trimmedAlbum)' (\(albumKey)) with \(mediaKeys.count) items")
+                            appState.saveAlbum(name: trimmedAlbum, albumKey: albumKey, for: appState.selectedAccountEmail)
                             self.albumStatusMessage = "Created album '\(trimmedAlbum)' with \(mediaKeys.count) item(s)"
                         }
+                        pendingAlbumItems.forEach { self.assignedItemIds.insert($0.id) }
                     } catch {
                         print("[UploadManager] Failed album operation '\(trimmedAlbum)': \(error)")
                         self.lastAlbumMediaKeys = mediaKeys

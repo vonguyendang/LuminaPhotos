@@ -50,6 +50,13 @@ struct Credential: Identifiable, Codable {
     }
 }
 
+struct SavedAlbum: Codable, Identifiable, Equatable {
+    var id: String { albumKey }
+    let name: String
+    let albumKey: String
+    let createdAt: Date
+}
+
 struct UploadItem: Identifiable {
     let id = UUID()
     let filePath: URL
@@ -58,6 +65,7 @@ struct UploadItem: Identifiable {
     var progress: Double = 0
     var errorMessage: String?
     var mediaKey: String?
+    var albumName: String?
     
     var statusText: String {
         switch status {

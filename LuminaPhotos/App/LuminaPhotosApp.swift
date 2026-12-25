@@ -98,6 +98,32 @@ class AppState: ObservableObject {
     @Published var notifyOnError: Bool {
         didSet { UserDefaults.standard.set(notifyOnError, forKey: "notifyOnError") }
     }
+    
+    func savedAlbums(for email: String?) -> [SavedAlbum] {
+        guard let email = email?.lowercased(), !email.isEmpty,
+              let data = UserDefaults.standard.data(forKey: "savedAlbumsByAccount"),
+              let dict = try? JSONDecoder().decode([String: [SavedAlbum]].self, from: data) else {
+            return []
+        }
+        return dict[email] ?? []
+    }
+    
+    func saveAlbum(name: String, albumKey: String, for email: String?) {
+        guard let email = email?.lowercased(), !email.isEmpty else { return }
+        var dict: [String: [SavedAlbum]] = [:]
+        if let data = UserDefaults.standard.data(forKey: "savedAlbumsByAccount"),
+           let decoded = try? JSONDecoder().decode([String: [SavedAlbum]].self, from: data) {
+            dict = decoded
+        }
+        var list = dict[email] ?? []
+        list.removeAll { $0.albumKey == albumKey }
+        list.insert(SavedAlbum(name: name, albumKey: albumKey, createdAt: Date()), at: 0)
+        dict[email] = Array(list.prefix(50))
+        if let encoded = try? JSONEncoder().encode(dict) {
+            UserDefaults.standard.set(encoded, forKey: "savedAlbumsByAccount")
+        }
+        objectWillChange.send()
+    }
     @Published var playSounds: Bool {
         didSet { UserDefaults.standard.set(playSounds, forKey: "playSounds") }
     }

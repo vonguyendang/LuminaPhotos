@@ -8,6 +8,10 @@ struct UploadQueueView: View {
         uploadManager.uploads.contains { $0.status == .error }
     }
     
+    private var hasCompletedUploads: Bool {
+        uploadManager.uploads.contains { $0.status == .completed }
+    }
+    
     private var completedCount: Int {
         uploadManager.uploads.filter { $0.status == .completed }.count
     }
@@ -65,6 +69,18 @@ struct UploadQueueView: View {
                     .help("Retry all failed uploads")
                 }
                 
+                if hasCompletedUploads {
+                    Button {
+                        uploadManager.clearCompleted()
+                    } label: {
+                        Image(systemName: "checkmark.circle.badge.xmark")
+                            .font(.caption)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .help("Clear completed uploads")
+                }
+                
                 Button {
                     uploadManager.cancelAll()
                 } label: {
@@ -77,9 +93,30 @@ struct UploadQueueView: View {
             .padding(.horizontal)
             .padding(.vertical, 8)
             
+            if !uploadManager.uploads.isEmpty {
+                ProgressView(value: overallProgress)
+                    .progressViewStyle(.linear)
+                    .padding(.horizontal)
+                    .padding(.bottom, 6)
+            }
+            
             ScrollView {
                 LazyVStack(spacing: 2) {
-                    ForEach(uploadManager.uploads) { upload in
+                    ForEach(Array(uploadManager.uploads.enumerated()), id: \.element.id) { index, upload in
+                        if index == 0 || upload.albumName != uploadManager.uploads[index - 1].albumName {
+                            HStack(spacing: 4) {
+                                Image(systemName: upload.albumName == nil ? "photo.on.rectangle" : "rectangle.stack")
+                                    .font(.caption2)
+                                Text(upload.albumName ?? "Library (No Album)")
+                                    .font(.caption2.weight(.semibold))
+                                    .lineLimit(1)
+                                Spacer()
+                            }
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal)
+                            .padding(.top, index == 0 ? 2 : 8)
+                            .padding(.bottom, 2)
+                        }
                         UploadItemRow(upload: upload)
                     }
                 }

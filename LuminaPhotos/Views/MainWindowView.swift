@@ -143,6 +143,24 @@ struct MainWindowView: View {
                 )
                 .textFieldStyle(.roundedBorder)
                 .controlSize(.small)
+                if uploadManager.useExistingAlbum {
+                    let saved = appState.savedAlbums(for: appState.selectedAccountEmail)
+                    if !saved.isEmpty {
+                        Menu {
+                            ForEach(saved) { album in
+                                Button(album.name) {
+                                    uploadManager.targetAlbumName = album.albumKey
+                                }
+                            }
+                        } label: {
+                            Image(systemName: "clock.arrow.circlepath")
+                                .foregroundStyle(.secondary)
+                        }
+                        .menuStyle(.borderlessButton)
+                        .fixedSize()
+                        .help("Select a saved album for this account")
+                    }
+                }
                 if !uploadManager.targetAlbumName.isEmpty {
                     Button {
                         uploadManager.targetAlbumName = ""
