@@ -38,6 +38,13 @@ struct MainWindowView: View {
                                 }
                                 .font(.caption)
                                 .buttonStyle(.link)
+                            } else if let albumKey = uploadManager.lastAlbumKey,
+                                      let url = URL(string: "https://photos.google.com/album/\(albumKey)") {
+                                Button("Open") {
+                                    NSWorkspace.shared.open(url)
+                                }
+                                .font(.caption)
+                                .buttonStyle(.link)
                             }
                         }
                         .padding(.horizontal, 4)
@@ -148,9 +155,13 @@ struct MainWindowView: View {
                     if !saved.isEmpty {
                         Menu {
                             ForEach(saved) { album in
-                                Button(album.name) {
+                                Button(album.name == album.albumKey ? "ID: \(album.albumKey.prefix(14))…" : "\(album.name) (\(album.albumKey.prefix(6))…)") {
                                     uploadManager.targetAlbumName = album.albumKey
                                 }
+                            }
+                            Divider()
+                            Button("Clear Saved Albums", role: .destructive) {
+                                appState.clearSavedAlbums(for: appState.selectedAccountEmail)
                             }
                         } label: {
                             Image(systemName: "clock.arrow.circlepath")
@@ -164,6 +175,7 @@ struct MainWindowView: View {
                 if !uploadManager.targetAlbumName.isEmpty {
                     Button {
                         uploadManager.targetAlbumName = ""
+                        uploadManager.existingAlbumLabel = ""
                         uploadManager.albumStatusMessage = nil
                     } label: {
                         Image(systemName: "xmark.circle.fill")
@@ -171,6 +183,12 @@ struct MainWindowView: View {
                     }
                     .buttonStyle(.plain)
                 }
+            }
+            if uploadManager.useExistingAlbum {
+                TextField("Album label (optional, for saved list)", text: $uploadManager.existingAlbumLabel)
+                    .textFieldStyle(.roundedBorder)
+                    .controlSize(.small)
+                    .padding(.leading, 24)
             }
         }
     }

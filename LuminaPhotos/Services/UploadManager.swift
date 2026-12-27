@@ -7,8 +7,10 @@ class UploadManager: ObservableObject {
     @Published var isPaused: Bool = false
     @Published var overallProgress: Double = 0
     @Published var targetAlbumName: String = ""
+    @Published var existingAlbumLabel: String = ""
     @Published var useExistingAlbum: Bool = false
     @Published var albumStatusMessage: String? = nil
+    @Published var lastAlbumKey: String? = nil
     private var lastAlbumMediaKeys: [String] = []
     private var assignedItemIds: Set<UUID> = []
     
@@ -269,12 +271,15 @@ class UploadManager: ObservableObject {
                             let albumId = trimmedAlbum.components(separatedBy: "/album/").last?.components(separatedBy: "?").first ?? trimmedAlbum
                             try await api.addMediaToAlbum(albumMediaKey: albumId, mediaKeys: mediaKeys)
                             print("[UploadManager] Added \(mediaKeys.count) items to existing album '\(albumId)'")
-                            appState.saveAlbum(name: albumId, albumKey: albumId, for: appState.selectedAccountEmail)
+                            let label = self.existingAlbumLabel.trimmingCharacters(in: .whitespacesAndNewlines)
+                            appState.saveAlbum(name: label.isEmpty ? albumId : label, albumKey: albumId, for: appState.selectedAccountEmail)
+                            self.lastAlbumKey = albumId
                             self.albumStatusMessage = "Added \(mediaKeys.count) item(s) to existing album"
                         } else {
                             let albumKey = try await api.createAlbum(name: trimmedAlbum, mediaKeys: mediaKeys)
                             print("[UploadManager] Created album '\(trimmedAlbum)' (\(albumKey)) with \(mediaKeys.count) items")
                             appState.saveAlbum(name: trimmedAlbum, albumKey: albumKey, for: appState.selectedAccountEmail)
+                            self.lastAlbumKey = albumKey
                             self.albumStatusMessage = "Created album '\(trimmedAlbum)' with \(mediaKeys.count) item(s)"
                         }
                         pendingAlbumItems.forEach { self.assignedItemIds.insert($0.id) }

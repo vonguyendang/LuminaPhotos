@@ -14,7 +14,7 @@ struct LuminaPhotosApp: App {
             MainWindowView()
                 .environmentObject(appState)
                 .environmentObject(uploadManager)
-                .frame(width: 340, height: 480)
+                .frame(minWidth: 420, idealWidth: 440, minHeight: 560, idealHeight: 620)
                 .onAppear {
                     if !appState.hasCompletedOnboarding {
                         NSApp.activate(ignoringOtherApps: true)
@@ -119,6 +119,20 @@ class AppState: ObservableObject {
         list.removeAll { $0.albumKey == albumKey }
         list.insert(SavedAlbum(name: name, albumKey: albumKey, createdAt: Date()), at: 0)
         dict[email] = Array(list.prefix(50))
+        if let encoded = try? JSONEncoder().encode(dict) {
+            UserDefaults.standard.set(encoded, forKey: "savedAlbumsByAccount")
+        }
+        objectWillChange.send()
+    }
+    
+    func clearSavedAlbums(for email: String?) {
+        guard let email = email?.lowercased(), !email.isEmpty else { return }
+        var dict: [String: [SavedAlbum]] = [:]
+        if let data = UserDefaults.standard.data(forKey: "savedAlbumsByAccount"),
+           let decoded = try? JSONDecoder().decode([String: [SavedAlbum]].self, from: data) {
+            dict = decoded
+        }
+        dict.removeValue(forKey: email)
         if let encoded = try? JSONEncoder().encode(dict) {
             UserDefaults.standard.set(encoded, forKey: "savedAlbumsByAccount")
         }
