@@ -157,6 +157,9 @@ struct MainWindowView: View {
                             ForEach(saved) { album in
                                 Button(album.name == album.albumKey ? "ID: \(album.albumKey.prefix(14))…" : "\(album.name) (\(album.albumKey.prefix(6))…)") {
                                     uploadManager.targetAlbumName = album.albumKey
+                                    if album.name != album.albumKey {
+                                        uploadManager.existingAlbumLabel = album.name
+                                    }
                                 }
                             }
                             Divider()

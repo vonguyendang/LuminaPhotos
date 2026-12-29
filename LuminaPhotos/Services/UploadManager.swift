@@ -272,7 +272,9 @@ class UploadManager: ObservableObject {
                             try await api.addMediaToAlbum(albumMediaKey: albumId, mediaKeys: mediaKeys)
                             print("[UploadManager] Added \(mediaKeys.count) items to existing album '\(albumId)'")
                             let label = self.existingAlbumLabel.trimmingCharacters(in: .whitespacesAndNewlines)
-                            appState.saveAlbum(name: label.isEmpty ? albumId : label, albumKey: albumId, for: appState.selectedAccountEmail)
+                            let existingName = appState.savedAlbums(for: appState.selectedAccountEmail).first(where: { $0.albumKey == albumId })?.name
+                            let resolvedName = !label.isEmpty ? label : (existingName ?? albumId)
+                            appState.saveAlbum(name: resolvedName, albumKey: albumId, for: appState.selectedAccountEmail)
                             self.lastAlbumKey = albumId
                             self.albumStatusMessage = "Added \(mediaKeys.count) item(s) to existing album"
                         } else {
