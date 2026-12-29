@@ -121,7 +121,7 @@ struct UploadQueueView: View {
                     }
                 }
             }
-            .frame(maxHeight: 200)
+            .frame(minHeight: 120, maxHeight: .infinity)
         }
     }
 }
